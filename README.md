@@ -1,6 +1,6 @@
 # Toscane 2027
 
-Trip site for a summer 2027 holiday in Tuscany with eight friends: a 3D map of Italy, day trips, open decisions, a packing list and Italian phrases.
+Trip site for a summer 2027 holiday in Tuscany for a group of eight: a 3D map of Italy, day trips, open decisions, a packing list and Italian phrases.
 
 ## Run it
 
