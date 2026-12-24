@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toscane 2027</title>
+<meta name="claude:search" content="Interactieve reissite voor een vakantie in Toscane met acht vrienden. De hoofdpagina is een kleurrijke 3D-kaart van Italië als speelbord in zee: draaien, zoomen, op Toscane tikken en naar Siena, Florence, Pisa of een wijnproeverij in Chianti vliegen. Daaronder dagtrips, een lijst met wat nog gekozen moet worden, een inpaklijst en Italiaanse zinnen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1512);--ink:light-dark(#2a1a14,#fbeee2);--mute:light-dark(#6d574c,#cbb3a3);--line:light-dark(#ecdccf,#46342b);--zee:#1187c4;--diep:#0b5f92;--terra:#c2471f;--zon:#f8bb35;--olijf:#566b22;--inkt:#2a1a14}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(34px,5vw,52px)}
+h3{font-size:28px}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:72px 0}
+:focus-visible{outline:3px solid var(--inkt);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.knop{border:0;border-radius:99px;background:var(--inkt);color:#fff;font-weight:700;min-height:44px;padding:10px 20px;text-decoration:none;display:inline-flex;align-items:center}
+.knop:hover{background:#4a3025}
+
+/* kaart */
+#kaart{position:relative;height:92vh;height:92svh;min-height:560px;max-height:1100px;overflow:hidden;background:#2ba6dc;color:#fff;padding:0;user-select:none;-webkit-user-select:none}
+#kaart canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#kaart.sleept canvas{cursor:grabbing}
+#kaart.wijst canvas{cursor:pointer}
+.titel{position:absolute;left:max(20px,calc(50vw - 600px));top:clamp(20px,5vh,52px);pointer-events:none;transition:opacity .5s,transform .5s}
+.titel h1{font-size:clamp(46px,6.6vw,92px);text-shadow:0 3px 0 rgba(6,60,96,.35)}
+.titel p{font-size:clamp(17px,1.6vw,21px);font-weight:600;margin-top:10px;max-width:22em;text-shadow:0 1px 6px rgba(6,60,96,.6)}
+.in .titel{opacity:0;transform:translateY(-16px)}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels>*{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
+.lb{pointer-events:auto;border:0;border-radius:99px;background:#fff;color:var(--inkt);font-weight:700;font-size:16px;min-height:44px;padding:8px 18px;box-shadow:0 4px 0 rgba(42,26,20,.28);transition:background .2s,color .2s}
+.lb:hover,.lb[aria-pressed=true]{background:var(--zon)}
+.lb.tos{background:var(--inkt);color:#fff;font:400 22px/1.1 Caprasimo,Georgia,serif;padding:12px 22px}
+.lb.tos:hover{background:var(--zon);color:var(--inkt)}
+.weg{visibility:hidden;opacity:0}
+#regio{font-weight:700;font-size:16px;background:rgba(42,26,20,.88);border-radius:8px;padding:5px 12px}
+.bed{position:absolute;right:20px;top:20px;display:grid;gap:8px;z-index:2}
+.bed button{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:var(--inkt);font-size:26px;line-height:1;font-weight:600;box-shadow:0 3px 0 rgba(42,26,20,.28)}
+.bed button:hover{background:var(--zon)}
+#terug{position:absolute;left:20px;top:20px;z-index:2;background:#fff;color:var(--inkt);box-shadow:0 3px 0 rgba(42,26,20,.28);border:0}
+#terug:hover{background:var(--zon)}
+#hint{position:absolute;left:20px;right:20px;bottom:18px;text-align:center;font-size:15px;font-weight:600;pointer-events:none;text-shadow:0 1px 5px rgba(6,60,96,.8);transition:opacity .4s}
+.in #hint{opacity:0}
+#kaartje{position:absolute;z-index:3;right:max(20px,calc(50vw - 600px));top:50%;width:340px;transform:translateY(-50%);background:#fff;color:var(--inkt);border-radius:22px;padding:26px;box-shadow:0 18px 50px rgba(20,40,60,.35);transition:opacity .3s,transform .45s cubic-bezier(.2,1.3,.4,1),visibility .3s}
+#kaartje.dicht{opacity:0;visibility:hidden;transform:translateY(calc(-50% + 30px))}
+#kaartje h2{font-size:34px;padding-right:44px}
+#kaartje p{margin:10px 0 18px}
+#kaartje .x{position:absolute;right:14px;top:14px;width:44px;height:44px;border:0;border-radius:50%;background:#f4e8dd;font-size:22px;line-height:1}
+#plat{overflow:visible;position:absolute;inset:90px 10px 20px;width:calc(100% - 20px);height:calc(100% - 110px)}
+@media(max-width:760px){
+ #kaartje{left:12px;right:12px;width:auto;top:auto;bottom:12px;transform:none;padding:20px}
+ #kaartje.dicht{transform:translateY(30px)}
+ #kaartje h2{font-size:28px}#kaartje p{margin:8px 0 14px;font-size:16px}
+ .lb{font-size:15px;padding:8px 14px}.lb.tos{font-size:19px}
+ .bed{right:12px;top:auto;bottom:56px}
+ .in .bed{bottom:auto;top:20px}
+}
+
+/* dagtrips */
+.kop{display:flex;justify-content:space-between;align-items:end;gap:16px 40px;flex-wrap:wrap;margin-bottom:32px}
+.kop p{max-width:32em;color:var(--mute)}
+#trips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:760px){#trips{grid-template-columns:minmax(0,1fr)}}
+.trip{border-radius:26px;padding:clamp(22px,3vw,36px);display:flex;flex-direction:column;align-items:flex-start;gap:14px;background:var(--k);color:var(--t);outline:0 solid var(--ink);transition:outline-width .2s;scroll-margin-top:16px}
+.trip.aan{outline:5px solid var(--ink);outline-offset:3px}
+.trip h3{font-size:clamp(32px,4vw,46px)}
+.trip ul{margin:0 0 8px;padding:0;list-style:none;width:100%}
+.trip li{padding:9px 0;border-top:1px solid color-mix(in srgb,var(--t) 35%,transparent)}
+.trip .knop{margin-top:auto;background:var(--t);color:var(--k)}
+.trip .knop:hover{opacity:.85}
+
+/* kiezen */
+#kiezen{background:var(--zon);color:var(--inkt)}
+#kiezen .kop p{color:#4d3413}
+.keus{display:grid;grid-template-columns:minmax(0,12em) minmax(0,11em) minmax(0,1fr);gap:4px 28px;padding:18px 0;border-top:2px solid var(--inkt);align-items:baseline}
+.keus h3{font-size:26px}
+.keus b{font-size:16px}
+.keus b.open{justify-self:start;background:var(--inkt);color:#fff;border-radius:99px;padding:3px 14px}
+@media(max-width:760px){.keus{grid-template-columns:minmax(0,1fr)}}
+#dagen h3{margin:36px 0 12px}
+#aftel{font:400 clamp(30px,5vw,52px)/1.1 Caprasimo,serif;margin-bottom:28px}
+
+/* praktisch */
+.prak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px;margin-top:32px}
+@media(max-width:900px){.prak{grid-template-columns:minmax(0,1fr)}}
+.prak h3{margin-bottom:14px}
+.pak label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--line);cursor:pointer}
+.pak input{width:22px;height:22px;margin:0;accent-color:var(--terra)}
+.pak small,.zin span,.klein{color:var(--mute);font-size:15px}
+.pak .af span{text-decoration:line-through;color:var(--mute)}
+.klein{margin-top:12px}
+.zin{padding:9px 0;border-top:1px solid var(--line)}.zin b,.zin span{display:block}
+.sos{font:400 84px/1 Caprasimo,serif;color:light-dark(var(--terra),#ff9166)}
+.leeg{padding:12px 0;border-top:1px solid var(--line);margin-top:12px}
+footer{background:var(--terra);color:#fff;padding:36px 0}
+footer strong{font:400 28px/1.1 Caprasimo,serif;display:block;margin-bottom:6px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<section id="kaart" aria-label="Interactieve kaart van Italië">
+  <div class="titel"><h1>Toscane 2027</h1><p id="regel">Met z’n achten, vanuit één huis de heuvels in.</p></div>
+  <div id="labels"></div>
+  <button id="terug" class="knop weg" type="button">Terug naar Italië</button>
+  <div class="bed"><button id="plus" type="button" aria-label="Inzoomen">+</button><button id="min" type="button" aria-label="Uitzoomen">−</button></div>
+  <p id="hint">Sleep om te draaien en tik op Toscane</p>
+  <div id="kaartje" class="dicht" role="region" aria-live="polite" aria-label="Gekozen bestemming"><button class="x" type="button" aria-label="Sluiten">×</button><h2></h2><p></p><a class="knop" href="#dagtrips">Bekijk deze dagtrip</a></div>
+</section>
+
+<section id="dagtrips"><div class="wrap">
+  <div class="kop"><h2>Dagtrips</h2><p>Vier ideeën voor vanuit het huis. De volgorde en de dagen kiezen we samen.</p></div>
+  <div id="trips"></div>
+</div></section>
+
+<section id="kiezen"><div class="wrap">
+  <div id="aftel" hidden></div>
+  <div class="kop"><h2>Programma, slapen en vervoer</h2><p id="stand"></p></div>
+  <div id="keuzes"></div>
+  <div id="dagen"></div>
+</div></section>
+
+<section id="praktisch"><div class="wrap">
+  <h2>Praktisch</h2>
+  <div class="prak">
+    <div class="pak"><h3>Wie neemt wat mee</h3><div id="pak"></div><p class="klein">Je vinkjes staan alleen in je eigen browser.</p></div>
+    <div><h3>Handige zinnen</h3><div id="zinnen"></div></div>
+    <div><h3>Noodgevallen</h3><div class="sos">112</div><p style="margin-top:8px">Europees alarmnummer voor politie, ambulance en brandweer, ook in Italië.</p>
+      <p class="leeg"><b>Contact van het huis:</b> <span id="nood1"></span></p><p class="leeg" style="margin-top:0"><b>Reisverzekering:</b> <span id="nood2"></span></p>
+      <p class="klein">Zet geen adres, boekingsnummer of deurcode op deze pagina als je de link breed deelt.</p></div>
+  </div>
+</div></section>
+<footer><div class="wrap"><strong>Toscane 2027</strong>Regiogrenzen vereenvoudigd naar ISTAT (openpolis). De hoogtes op de kaart zijn overdreven.</div></footer>
+
+<script>
+/* ===== ALLE REISGEGEVENS: pas alleen dit blok aan =====
+   Laat iets op null staan zolang het niet gekozen is. */
+const TRIP = {
+  personen: 8,
+  vertrek: null,        // bijvoorbeeld "2027-07-10T07:15"; dan verschijnt de aftelklok
+  keuzes: [
+    { wat: "Data",         keuze: null, tip: "Prik eerst een week waarin alle acht kunnen. De rest hangt hiervan af." },
+    { wat: "Budget",       keuze: null, tip: "Spreek een bedrag per persoon af voor huis, vervoer en eten samen." },
+    { wat: "Slapen",       keuze: null, tip: "Eén huis voor acht. Tussen Florence en Siena zit je centraal voor alle vier de trips." },
+    { wat: "Heen en terug", keuze: null, tip: "Vliegen kan op Pisa of Florence. Met de auto heb je ter plekke meteen vervoer." },
+    { wat: "Vervoer daar", keuze: null, tip: "Twee auto’s of een busje. Veel oude centra zijn verboden voor bezoekersauto’s (ZTL), dus parkeer erbuiten." },
+    { wat: "Programma",    keuze: null, tip: "Verdeel de dagtrips over de week en houd genoeg dagen vrij voor het huis." }
+  ],
+  dagen: [],            // bijvoorbeeld { dag: "za 10 jul", titel: "Aankomst", plan: "Boodschappen en pizza" }
+  contactHuis: null,
+  verzekering: null,
+  trips: [
+    { id: "siena", naam: "Siena", kleur: "#c2471f", tekst: "#ffffff",
+      kort: "Middeleeuwse stad van baksteen, rond een plein in de vorm van een schelp.",
+      doen: ["Neerstrijken op het Piazza del Campo", "De Torre del Mangia beklimmen", "De gestreepte Duomo bekijken", "Verdwalen in de steile straatjes"] },
+    { id: "florence", naam: "Florence", kleur: "#f8bb35", tekst: "#2a1a14",
+      kort: "Renaissancestad aan de Arno, onder de koepel van Brunelleschi.",
+      doen: ["De koepel van de Duomo op, vooraf reserveren", "De Uffizi, ook met een vooraf geboekt tijdslot", "Over de Ponte Vecchio naar Oltrarno", "Zonsondergang op Piazzale Michelangelo"] },
+    { id: "pisa", naam: "Pisa", kleur: "#0b5f92", tekst: "#ffffff",
+      kort: "De scheve toren, en daarna een relaxte studentenstad langs de rivier.",
+      doen: ["De verplichte foto bij de toren", "Het Piazza dei Miracoli met dom en doopkapel", "Een stuk over de stadsmuur lopen", "De muurschildering Tuttomondo van Keith Haring"] },
+    { id: "chianti", naam: "Wijnproeverij", kleur: "#566b22", tekst: "#ffffff",
+      kort: "Tussen de wijngaarden van Chianti, met een lange lunch erbij.",
+      doen: ["Proeverij en lunch bij een wijnboer, voor acht reserveren", "De Chiantigiana rijden, de weg door de heuvels", "Rondkijken in Greve of Castellina", "Vooraf afspreken wie er rijdt, of een chauffeur boeken"] }
+  ],
+  inpak: [["speaker","Speaker"],["kaarten","Kaartspel"],["zon","Zonnebrand (factor 50)"],["ehbo","EHBO-setje"],["stekker","Stekkerdoos"],["handdoek","Strandlakens"]],
+  wie: {},              // bijvoorbeeld { speaker: "naam" }
+  zinnen: [["Un tavolo per otto, per favore","Een tafel voor acht, alstublieft"],["Il conto, per favore","De rekening, alstublieft"],["Possiamo pagare separatamente?","Kunnen we apart betalen?"],["Vorremmo fare una degustazione","We willen graag een proeverij doen"],["Un caffè, per favore","Een espresso, alstublieft"],["Dov’è il parcheggio?","Waar is de parkeerplaats?"]]
+};
+/* ===== einde reisgegevens ===== */
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="kaart-data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const OPEN = "nog te kiezen", hero = $("kaart"), kaartje = $("kaartje");
+const kalm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const staat = { packed: {}, plek: null, in: false };
+try { staat.packed = JSON.parse(localStorage.getItem("it27-packed")) || {}; } catch (e) {}
+let kaart = null;   // 3D-kaart; blijft null als 3D niet werkt
+
+/* ---------- pagina-inhoud ---------- */
+function vul() {
+  $("trips").innerHTML = TRIP.trips.map(t => `<article class="trip" id="trip-${esc(t.id)}" style="--k:${esc(t.kleur)};--t:${esc(t.tekst)}"><h3>${esc(t.naam)}</h3><p>${esc(t.kort)}</p><ul>${t.doen.map(d => `<li>${esc(d)}</li>`).join("")}</ul><button class="knop" type="button" data-toon="${esc(t.id)}">Toon op de kaart</button></article>`).join("");
+  const open = TRIP.keuzes.filter(k => !k.keuze).length;
+  $("stand").textContent = open ? `Nog ${open} van de ${TRIP.keuzes.length} dingen te kiezen. Begin bovenaan.` : "Alles is gekozen.";
+  $("keuzes").innerHTML = TRIP.keuzes.map(k => `<div class="keus"><h3>${esc(k.wat)}</h3><b class="${k.keuze ? "" : "open"}">${esc(k.keuze || OPEN)}</b><p>${esc(k.tip)}</p></div>`).join("");
+  $("dagen").innerHTML = TRIP.dagen.length ? "<h3>Dag voor dag</h3>" + TRIP.dagen.map(d => `<div class="keus"><b>${esc(d.dag)}</b><b>${esc(d.titel)}</b><p>${esc(d.plan || "")}</p></div>`).join("") : "";
+  $("zinnen").innerHTML = TRIP.zinnen.map(([a, b]) => `<div class="zin"><b lang="it">${esc(a)}</b><span>${esc(b)}</span></div>`).join("");
+  $("nood1").textContent = TRIP.contactHuis || OPEN;
+  $("nood2").textContent = TRIP.verzekering || "nog in te vullen";
+  pak();
+  if (TRIP.vertrek) { tel(); setInterval(tel, 30000); }
+}
+function pak() {
+  $("pak").innerHTML = TRIP.inpak.map(([id, wat]) => `<label class="${staat.packed[id] ? "af" : ""}"><input type="checkbox" id="pak-${esc(id)}" data-id="${esc(id)}" ${staat.packed[id] ? "checked" : ""}><span>${esc(wat)}</span><small>${esc(TRIP.wie[id] || "wie?")}</small></label>`).join("");
+}
+function tel() {
+  const m = Math.floor((new Date(TRIP.vertrek) - new Date()) / 60000);
+  $("aftel").hidden = !(m > 0);
+  $("aftel").textContent = `Nog ${Math.floor(m / 1440)} dagen en ${Math.floor(m / 60) % 24} uur`;
+}
+$("pak").addEventListener("change", e => {
+  const id = e.target.dataset.id; if (!id) return;
+  staat.packed[id] = e.target.checked; e.target.closest("label").classList.toggle("af", e.target.checked);
+  try { localStorage.setItem("it27-packed", JSON.stringify(staat.packed)); } catch (e) {}
+});
+
+/* ---------- kiezen: kaart en lijst samen ---------- */
+const labels = {};
+function maakLabels() {
+  const mk = (id, tekst, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "lb " + cls; b.textContent = tekst; b.addEventListener("click", fn); $("labels").append(b); labels[id] = b; };
+  mk("toscane", "Toscane", "tos", () => ga(true, null));
+  TRIP.trips.forEach(t => mk(t.id, t.naam, "", () => ga(true, t.id)));
+  const r = document.createElement("div"); r.id = "regio"; r.className = "weg"; $("labels").append(r);
+}
+function ga(inToscane, plek) {
+  staat.in = inToscane; staat.plek = plek;
+  hero.classList.toggle("in", inToscane);
+  $("terug").classList.toggle("weg", !inToscane);
+  labels.toscane.classList.toggle("weg", inToscane);
+  TRIP.trips.forEach(t => {
+    labels[t.id].classList.toggle("weg", !inToscane);
+    labels[t.id].setAttribute("aria-pressed", t.id === plek);
+    $("trip-" + t.id).classList.toggle("aan", t.id === plek);
+  });
+  const t = TRIP.trips.find(t => t.id === plek);
+  kaartje.classList.toggle("dicht", !t);
+  if (t) { kaartje.querySelector("h2").textContent = t.naam; kaartje.querySelector("p").textContent = t.kort; kaartje.querySelector("a").href = "#trip-" + t.id; }
+  kaart?.vlieg();
+}
+$("terug").addEventListener("click", () => { ga(false, null); labels.toscane.focus({ preventScroll: true }); });
+kaartje.querySelector(".x").addEventListener("click", () => { const p = staat.plek; ga(true, null); labels[p]?.focus({ preventScroll: true }); });
+$("trips").addEventListener("click", e => { const b = e.target.closest("[data-toon]"); if (!b) return; hero.scrollIntoView(); ga(true, b.dataset.toon); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && staat.in) ga(!!staat.plek, null); });
+
+/* ---------- 3D-kaart ---------- */
+function maakKaart() {
+  const T = THREE, mobiel = Math.min(innerWidth, screen.width) < 760 || matchMedia("(pointer:coarse)").matches;
+  const doek = document.createElement("canvas"); doek.setAttribute("aria-hidden", "true");
+  const R = new T.WebGLRenderer({ canvas: doek, antialias: true, powerPreference: "high-performance" });
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, mobiel ? 1.5 : 2));
+  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  hero.prepend(doek);
+  let s0 = 11; const rnd = () => (s0 = s0 * 16807 % 2147483647) / 2147483647;
+  const scene = new T.Scene(), LUCHT = 0x8fd8f2;
+  scene.background = new T.Color(LUCHT); scene.fog = new T.Fog(LUCHT, 75, 175);
+  const cam = new T.PerspectiveCamera(32, 1, .5, 260);
+  scene.add(new T.HemisphereLight(0xe4f5ff, 0xd9a066, 1.75));
+  const zon = new T.DirectionalLight(0xfff0cf, 3.1);
+  zon.castShadow = true; zon.shadow.mapSize.setScalar(mobiel ? 1024 : 2048); zon.shadow.bias = -.0006; zon.shadow.normalBias = .03;
+  scene.add(zon, zon.target);
+  function licht(x, z, r) { zon.target.position.set(x, 0, z); zon.position.set(x - 26, 34, z - 14); const c = zon.shadow.camera; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 100; c.updateProjectionMatrix(); }
+
+  /* zee: ondiep turkoois langs de kust, diepblauw verderop */
+  const tex = document.createElement("canvas"); tex.width = tex.height = mobiel ? 1024 : 2048;
+  { const c = tex.getContext("2d"), k = tex.width / 100; c.fillStyle = "#1187c4"; c.fillRect(0, 0, tex.width, tex.width); c.setTransform(k, 0, 0, k, tex.width / 2, tex.width / 2); c.lineJoin = "round";
+    const pad = new Path2D();
+    REGIOS.forEach(r => r.delen.forEach(d => { for (let i = 0; i < d.n; i++) pad[i ? "lineTo" : "moveTo"](d.v[i * 3] / 100, d.v[i * 3 + 1] / 100); pad.closePath(); }));
+    c.strokeStyle = "rgba(64,208,222,.085)"; for (let w = 9; w > .6; w -= .5) { c.lineWidth = w; c.stroke(pad); }
+    c.strokeStyle = "rgba(235,255,250,.75)"; c.lineWidth = .55; c.stroke(pad); }
+  const zt = new T.CanvasTexture(tex); zt.colorSpace = T.SRGBColorSpace; zt.anisotropy = 4;
+  const seg = mobiel ? 60 : 100, zg = new T.PlaneGeometry(100, 100, seg, seg).rotateX(-Math.PI / 2);
+  const zee = new T.Mesh(zg, new T.MeshStandardMaterial({ map: zt, roughness: .62, flatShading: true }));
+  zee.receiveShadow = true; scene.add(zee);
+  { const p = zg.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 49.9 && Math.abs(p.getZ(i)) < 49.9) { p.setX(i, p.getX(i) + (rnd() - .5) * 40 / seg); p.setZ(i, p.getZ(i) + (rnd() - .5) * 40 / seg); }
+    // uv volgt de verschoven punten, anders vervormt de kustlijn
+    const u = zg.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 100 + .5, .5 - p.getZ(i) / 100); }
+  const ver = new T.Mesh(new T.RingGeometry(49, 240, 48).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x1187c4, roughness: .62 })); ver.position.y = -.01; scene.add(ver);
+  const dof = Array.from(zg.attributes.position.array).reduce((l, _, i, a) => (i % 3 || l.push(1 - T.MathUtils.smoothstep(Math.max(Math.abs(a[i]), Math.abs(a[i + 2])), 34, 48)), l), []);
+  function golf(t) { const p = zg.attributes.position, a = p.array; for (let i = 0; i < a.length; i += 3) { const x = a[i], z = a[i + 2]; a[i + 1] = dof[i / 3] * (.09 * Math.sin(x * .9 + t * .9) + .08 * Math.sin(z * 1.1 - t * .7 + x * .35)); } p.needsUpdate = true; }
+
+  /* regio's */
+  const PAL = { "Piëmont":"#a8bf52","Valle d’Aosta":"#6f9440","Ligurië":"#f0c14b","Lombardije":"#82a544","Trentino-Zuid-Tirol":"#a3ba4e","Veneto":"#e9cf72","Friuli-Venezia Giulia":"#7fa344","Emilia-Romagna":"#b4c65a","Marche":"#efc557","Umbrië":"#7d9e3f","Lazio":"#b0c257","Campanië":"#80a446","Abruzzen":"#94ae49","Molise":"#edca62","Apulië":"#b8c75c","Basilicata":"#ecc254","Calabrië":"#86a646","Sicilië":"#eec658","Sardinië":"#a1b94f" };
+  const AKKER = ["#dd5f2a","#e87a34","#f0953a","#d2552a","#f3b443","#e87a34","#a9a63c","#f3b443","#8b9a38"].map(c => new T.Color(c)), VELD = Array.from({ length: 150 }, (_, i) => [-10 + rnd() * 9, -10 + rnd() * 9, AKKER[i % 9]]), ROTS = new T.Color("#b98d5b"), SNEEUW = new T.Color("#fffaf0"), HOUT = new T.Color("#c98f55"), BOS = new T.Color("#5f7d33");
+  const regios = REGIOS.map(r => {
+    const tos = r.naam === "Toscane", basis = new T.Color(PAL[r.naam] || "#9ab54c"), pos = [], kl = [], c = new T.Color(); let sx = 0, sz = 0, n = 0;
+    const wand = tos ? new T.Color("#b23c18") : HOUT.clone().lerp(basis, .25);
+    for (const d of r.delen) {
+      const V = i => [d.v[i * 3] / 100, d.v[i * 3 + 2] / 100, d.v[i * 3 + 1] / 100];
+      for (let i = 0; i < d.t.length; i += 3) {
+        const h = (d.v[d.t[i] * 3 + 2] + d.v[d.t[i + 1] * 3 + 2] + d.v[d.t[i + 2] * 3 + 2]) / 300;
+        if (tos) { const a = V(d.t[i]), b = V(d.t[i + 1]), e = V(d.t[i + 2]), mx = (a[0] + b[0] + e[0]) / 3, mz = (a[2] + b[2] + e[2]) / 3; let best = 1e9; for (const f of VELD) { const q = (f[0] - mx) ** 2 + (f[1] - mz) ** 2; if (q < best) { best = q; c.copy(f[2]); } } c.lerp(BOS, Math.max(0, Math.min(.55, (h - 1.25) * .9))).multiplyScalar(.94 + rnd() * .12); }
+        else { c.copy(basis).lerp(BOS, Math.max(0, Math.min(.65, (h - .8) * .8))); if (h > 1.9) c.lerp(ROTS, Math.min(1, (h - 1.9) * 1.6)); if (h > 2.65) c.lerp(SNEEUW, Math.min(1, (h - 2.65) * 4)); c.multiplyScalar(.93 + rnd() * .14); }
+        for (let k = 0; k < 3; k++) { pos.push(...V(d.t[i + k])); kl.push(c.r, c.g, c.b); }
+      }
+      for (let i = 0; i < d.n; i++) { const a = V(i), b = V((i + 1) % d.n), y = -1.6; sx += a[0]; sz += a[2]; n++; pos.push(...a, ...b, a[0], y, a[2], ...b, b[0], y, b[2], a[0], y, a[2]); for (let k = 0; k < 6; k++) kl.push(wand.r, wand.g, wand.b); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new T.Float32BufferAttribute(kl, 3)); g.computeVertexNormals();
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .85, side: T.DoubleSide }));
+    m.castShadow = m.receiveShadow = true;
+    const groep = new T.Group(); groep.add(m); scene.add(groep);
+    const o = { naam: r.naam, tos, groep, mesh: m, x: sx / n, z: sz / n, y: kalm ? 0 : -6, v: 0, rust: tos ? .55 : 0, tik: 0, start: 0 }; m.userData.r = o; return o;
+  });
+  const tos = regios.find(r => r.tos);
+  regios.forEach(r => { r.start = r.tos ? 1.05 : Math.min(.95, .1 + Math.hypot(r.x - tos.x, r.z - tos.z) * .028); });
+
+  /* herkenningspunten */
+  const mat = (k, o) => new T.MeshStandardMaterial({ color: k, flatShading: true, roughness: .8, ...o });
+  const M = { steen: mat("#fff3dc"), dak: mat("#c4401c"), bak: mat("#b4532e"), bak2: mat("#d8895a"), wit: mat("#fffdf6"), groen: mat("#2f6b4a"), cip: mat("#31552a"), rank: mat("#5c8a2b"), stam: mat("#6b4528"), aarde: mat("#a5622f"), plein: mat("#e9b07a") };
+  const bouw = (g, geo, m, x, y, z, ry) => { const b = new T.Mesh(geo, m); b.position.set(x, y, z); if (ry) b.rotation.y = ry; b.castShadow = b.receiveShadow = true; g.add(b); return b; };
+  const doos = (g, w, h, d, m, x, y, z, ry) => bouw(g, new T.BoxGeometry(w, h, d), m, x, y + h / 2, z, ry);
+  const cil = (g, a, b, h, s, m, x, y, z) => bouw(g, new T.CylinderGeometry(a, b, h, s), m, x, y + h / 2, z);
+  const cipres = (g, x, z, h) => { cil(g, .008, .008, .04, 5, M.stam, x, 0, z); const c = bouw(g, new T.SphereGeometry(.5, 7, 6), M.cip, x, .03 + h / 2, z); c.scale.set(h * .28, h, h * .28); };
+  const zadel = (g, w, h, d, x, y, z, ry) => { const s = new T.Shape([new T.Vector2(-d / 2, 0), new T.Vector2(d / 2, 0), new T.Vector2(0, h)]); const e = new T.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(Math.PI / 2); return bouw(g, e, M.dak, x, y, z, ry); };
+  const huisjes = (g, lijst) => lijst.forEach(([x, z, r]) => { doos(g, .11, .08, .09, M.steen, x, 0, z, r); zadel(g, .12, .045, .105, x, .08, z, r); });
+  const MAAK = {
+    florence(g) {
+      doos(g, .46, .2, .2, M.wit, .04, 0, 0); doos(g, .47, .02, .21, M.groen, .04, .09, 0); zadel(g, .46, .07, .21, .04, .2, 0);
+      cil(g, .17, .17, .24, 8, M.wit, -.17, 0, 0); cil(g, .175, .175, .02, 8, M.groen, -.17, .16, 0);
+      const k = bouw(g, new T.SphereGeometry(.172, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), M.dak, -.17, .24, 0); k.scale.y = 1.25;
+      cil(g, .028, .034, .07, 8, M.wit, -.17, .44, 0); bouw(g, new T.ConeGeometry(.034, .05, 8), M.wit, -.17, .535, 0);
+      doos(g, .085, .46, .085, M.wit, .25, 0, .16); [.12, .24, .36].forEach(y => doos(g, .09, .014, .09, M.groen, .25, y, .16)); doos(g, .1, .02, .1, M.dak, .25, .46, .16);
+      huisjes(g, [[-.42, .12, .4], [-.36, -.22, 1.2], [.02, -.27, .1], [.38, -.16, .9], [.0, .3, .2], [-.24, .32, 1.4]]);
+    },
+    pisa(g) {
+      cil(g, .3, .3, .015, 24, M.rank, 0, 0, 0);
+      const t = new T.Group(); t.rotation.z = -.14; g.add(t);
+      cil(t, .1, .105, .09, 14, M.wit, 0, 0, 0);
+      for (let i = 0; i < 6; i++) { cil(t, .078, .078, .066, 14, M.steen, 0, .09 + i * .078, 0); cil(t, .1, .1, .014, 14, M.wit, 0, .154 + i * .078, 0); for (let a = 0; a < 10; a++) cil(t, .006, .006, .064, 4, M.wit, Math.cos(a * .628) * .092, .09 + i * .078, Math.sin(a * .628) * .092); }
+      cil(t, .068, .068, .08, 12, M.wit, 0, .558, 0);
+      doos(g, .3, .13, .12, M.wit, -.27, 0, .1, .3); zadel(g, .3, .05, .13, -.27, .13, .1, .3);
+      huisjes(g, [[.3, -.18, .5], [.34, .14, 1.3], [-.1, -.3, .2]]);
+    },
+    siena(g) {
+      const f = new T.CylinderGeometry(.3, .3, .02, 18, 1, false, 0, Math.PI); bouw(g, f, M.plein, -.06, .012, 0, Math.PI);
+      for (let i = 1; i < 9; i++) { const a = Math.PI * i / 9; const l = bouw(g, new T.BoxGeometry(.28, .006, .008), M.wit, -.06 - Math.sin(a) * .15, .025, -Math.cos(a) * .15); l.rotation.y = Math.atan2(Math.cos(a), -Math.sin(a)); }
+      doos(g, .11, .17, .36, M.bak, .02, 0, 0); for (let i = -3; i < 4; i++) doos(g, .11, .03, .028, M.bak, .02, .17, i * .052);
+      doos(g, .062, .56, .062, M.bak, .03, 0, .2); doos(g, .088, .06, .088, M.wit, .03, .56, .2); doos(g, .045, .06, .045, M.wit, .03, .62, .2);
+      huisjes(g, [[-.4, -.2, .5], [-.44, .06, 1.5], [-.36, .27, .9], [-.14, -.37, .1], [.2, -.2, 1.5], [.22, .06, 1.5], [-.12, .38, .1]]);
+    },
+    chianti(g) {
+      for (let r = 0; r < 6; r++) { doos(g, .44, .012, .035, M.aarde, .1, .004, -.2 + r * .075); for (let i = 0; i < 7; i++) { const b = bouw(g, new T.IcosahedronGeometry(.03, 0), M.rank, -.09 + i * .063, .045, -.2 + r * .075); b.scale.y = 1.2; } }
+      doos(g, .18, .13, .13, M.steen, -.24, 0, .02); zadel(g, .2, .06, .16, -.24, .13, .02); doos(g, .08, .22, .08, M.bak2, -.31, 0, -.08); bouw(g, new T.ConeGeometry(.065, .05, 4), M.dak, -.31, .245, -.08, Math.PI / 4);
+      [[-.4, .16], [-.32, .2], [-.24, .22], [-.16, .23]].forEach(([x, z]) => cipres(g, x, z, .24));
+    }
+  };
+  const plek = {}, tosG = tos.groep;
+  for (const id in PLEKKEN) { const [x, z, y] = PLEKKEN[id], g = new T.Group(); MAAK[id](g); g.position.set(x, y - .01, z); g.userData.plek = id; g.scale.setScalar(kalm ? 1 : .001); tosG.add(g); plek[id] = { g, s: kalm ? 1 : 0, v: 0 }; }
+
+  /* cipressen in Toscane, ronde bomen elders */
+  { const straal = new T.Raycaster(), neer = new T.Vector3(0, -1, 0), o = new T.Object3D();
+    regios.forEach(r => {
+      const b = new T.Box3().setFromObject(r.mesh), doel = r.tos ? (mobiel ? 60 : 110) : (mobiel ? 10 : 22), punten = []; r.mesh.updateMatrixWorld(true);
+      const wy = r.groep.position.y;
+      for (let i = 0; i < doel * 4 && punten.length < doel; i++) { const x = b.min.x + rnd() * (b.max.x - b.min.x), z = b.min.z + rnd() * (b.max.z - b.min.z); if (r.tos && Object.values(PLEKKEN).some(p => Math.hypot(p[0] - x, p[1] - z) < .55)) continue; straal.set(new T.Vector3(x, 20, z), neer); const h = straal.intersectObject(r.mesh)[0]; if (h && h.point.y - wy < 1.9 && h.point.y > .3) punten.push(h.point.clone()); }
+      const g = r.tos ? new T.SphereGeometry(.5, 6, 5).scale(.28, 1, .28).translate(0, .45, 0) : new T.IcosahedronGeometry(.5, 0).translate(0, .4, 0);
+      const im = new T.InstancedMesh(g, r.tos ? M.cip : M.rank, punten.length); im.castShadow = !mobiel || r.tos;
+      punten.forEach((p, i) => { o.position.set(p.x, p.y - wy, p.z); o.rotation.y = rnd() * 6; o.scale.setScalar(r.tos ? .16 + rnd() * .14 : .24 + rnd() * .2); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.computeBoundingSphere(); r.groep.add(im);
+    }); }
+
+  /* bootjes en wolken */
+  const boot = (s, kleur) => { const g = new T.Group(), rs = new T.Shape(); rs.moveTo(-.5, .22); rs.lineTo(.55, .22); rs.lineTo(.32, 0); rs.lineTo(-.4, 0); const romp = new T.ExtrudeGeometry(rs, { depth: .3, bevelEnabled: false }).translate(0, 0, -.15); bouw(g, romp, mat(kleur), 0, 0, 0); cil(g, .02, .02, 1.05, 5, M.stam, 0, .2, 0); const zl = new T.Shape([new T.Vector2(.04, .3), new T.Vector2(.5, .34), new T.Vector2(.04, 1.2)]), z2 = new T.Shape([new T.Vector2(-.04, .3), new T.Vector2(-.42, .34), new T.Vector2(-.04, 1.02)]); const zm = mat("#fffdf6", { side: T.DoubleSide }); bouw(g, new T.ShapeGeometry(zl), zm, 0, 0, 0); bouw(g, new T.ShapeGeometry(z2), zm, 0, 0, 0); g.scale.setScalar(s); scene.add(g); return g; };
+  const boten = [[boot(1.5, "#d6451d"), -5.2, 8.5, 3.6, 2.6, .16, 0], [boot(1.1, "#2a1a14"), 11.5, -6.5, 1.5, 1.2, -.22, 2], [boot(1.2, "#f8bb35"), 16.5, 12, 2.4, 2, .14, 4]];
+  const wm = mat("#ffffff", { roughness: 1, emissive: "#9fc4d8", emissiveIntensity: .35 });
+  const wolken = [[-13, -11, 1.1], [13, -13, 1.25], [-14, 4, .9], [18, 3, 1.15], [3, 17, 1]].map(([x, z, s]) => { const g = new T.Group(); [[0, 0, 0, 1], [1.05, -.12, .1, .75], [-1, -.15, 0, .7], [.35, .35, -.2, .7]].forEach(([a, b, c, r]) => { const m = bouw(g, new T.IcosahedronGeometry(r, mobiel ? 1 : 2), wm, a, b, c); m.receiveShadow = false; }); g.userData = { x, z, s }; scene.add(g); return g; });
+
+  /* camera: hoek, helling, afstand en doel, begrensd */
+  const nu = { th: .1, ph: .72, d: 62, x: 0, z: 1, y: 0, ox: 0, oy: 0 }, doel = { ...nu };
+  let vlucht = null, W = 1, H = 1, naloop = 0, klaar = kalm, t0 = null, vorige = 0, tijd = 0;
+  const klem = (v, a, b) => Math.max(a, Math.min(b, v)), smal = () => W < 760;
+  const thuisD = () => klem(Math.max(46 / (2 * Math.tan(cam.fov * Math.PI / 360)) * .96, 40 / (2 * Math.tan(cam.fov * Math.PI / 360) * W / H)), 40, 128);
+  function stand() {
+    if (staat.plek) { const p = PLEKKEN[staat.plek]; return { th: -.35, ph: .98, d: smal() ? 6.6 : 5.6, x: p[0], z: p[1], y: p[2] + .75, ox: smal() ? 0 : .16, oy: smal() ? .17 : 0 }; }
+    if (staat.in) { return { th: -.12, ph: .8, d: Math.max(12.5, 7.6 / (2 * Math.tan(cam.fov * Math.PI / 360) * W / H)), x: tos.x + .1, z: tos.z - .2, y: 1, ox: 0, oy: 0 }; }
+    return { th: .1, ph: .7, d: thuisD(), x: 0, z: 1.2, y: 0, ox: smal() ? 0 : -.13, oy: smal() ? -.04 : -.01 };
+  }
+  function vlieg() {
+    const b = stand(), a = { ...nu }; a.th = ((a.th - b.th + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI + b.th; naloop = 0;
+    if (kalm) { Object.assign(nu, b); Object.assign(doel, b); return; }
+    vlucht = { a, b, t: 0, duur: Math.abs(Math.log(a.d / b.d)) > .6 ? 1.7 : 1 };
+  }
+  function grens() { doel.ph = klem(doel.ph, .28, 1.16); doel.d = klem(doel.d, staat.in ? 4.4 : 16, staat.in ? 26 : thuisD() * 1.15); }
+  function zoom(f) { if (vlucht) { Object.assign(doel, vlucht.b); vlucht = null; } doel.d *= f; grens(); }
+  $("plus").addEventListener("click", () => zoom(.75)); $("min").addEventListener("click", () => zoom(1.33));
+
+  /* aanwijzen, slepen, knijpen */
+  const straal = new T.Raycaster(), muis = new T.Vector2(), vingers = new Map(); let start = null, knijp = 0, wijs = null;
+  const raak = e => { const b = doek.getBoundingClientRect(); muis.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); straal.setFromCamera(muis, cam); const h = straal.intersectObjects(regios.map(r => r.groep), true)[0]; if (!h) return {}; let o = h.object, p = null; while (o) { if (o.userData.plek) p = o.userData.plek; const r = regios.find(r => r.groep === o); if (r) return { r, p }; o = o.parent; } return {}; };
+  doek.addEventListener("pointerdown", e => { vingers.set(e.pointerId, [e.clientX, e.clientY]); doek.setPointerCapture(e.pointerId); start = vingers.size === 1 ? { x: e.clientX, y: e.clientY, weg: false } : null; knijp = 0; naloop = 0; });
+  doek.addEventListener("pointermove", e => {
+    const v = vingers.get(e.pointerId);
+    if (!v) { if (e.pointerType === "mouse") { const h = raak(e); wijs = h.r || null; hero.classList.toggle("wijst", !!(h.r && (staat.in ? h.p : h.r.tos))); } return; }
+    const dx = e.clientX - v[0], dy = e.clientY - v[1]; v[0] = e.clientX; v[1] = e.clientY;
+    if (vingers.size === 2) { const [a, b] = [...vingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (knijp) zoom(knijp / d); knijp = d; return; }
+    if (start && !start.weg && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 7) return;
+    if (start && !start.weg) { start.weg = true; hero.classList.add("sleept"); wijs = null; if (vlucht) { Object.assign(doel, nu, { ox: vlucht.b.ox, oy: vlucht.b.oy }); vlucht = null; } }
+    doel.th -= dx * .006; naloop = -dx * .006 * 60; if (e.pointerType === "mouse") doel.ph -= dy * .004; grens();
+  });
+  const los = e => { const tik = e.type === "pointerup" && start && !start.weg && vingers.size === 1; vingers.delete(e.pointerId); hero.classList.remove("sleept"); knijp = 0; if (e.type === "pointercancel") naloop = 0;
+    if (tik) { const h = raak(e); if (h.r) { h.r.v += 5; toonNaam(h.r); if (h.r.tos) { if (!staat.in) ga(true, null); else if (h.p) ga(true, h.p); } } } if (!vingers.size) start = null; };
+  doek.addEventListener("pointerup", los); doek.addEventListener("pointercancel", los);
+  doek.addEventListener("pointerleave", () => { wijs = null; });
+  doek.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  doek.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoom(Math.exp(klem(e.deltaY, -30, 30) * .012)); }, { passive: false });
+  let naam = null, naamTot = 0; const toonNaam = r => { naam = r; naamTot = tijd + 1.6; };
+
+  /* labels volgen de kaart */
+  const p3 = new T.Vector3(), HOOG = { florence: .72, siena: -.32, pisa: .8, chianti: .42 };
+  function zet(el, x, y, z, ax, ay) {
+    p3.set(x, y, z).project(cam); const b = el.offsetWidth, h = el.offsetHeight;
+    let X = (p3.x + 1) / 2 * W - b * ax, Y = (1 - p3.y) / 2 * H - h * ay;
+    const uit = p3.z > 1 || X < -b || X > W || Y < -h || Y > H; if (!uit) X = klem(X, 8, W - b - 8);
+    el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; const knel = Y < 74 && (X < 200 || X > W - 80); el.style.visibility = uit || (staat.in && knel) ? "hidden" : ""; return !uit;
+  }
+  function labelStap() {
+    const gy = tosG.position.y;
+    if (!staat.in) zet(labels.toscane, tos.x, gy + 2.3, tos.z, .5, 1);
+    else TRIP.trips.forEach(t => { const p = PLEKKEN[t.id]; if (p) zet(labels[t.id], p[0], p[2] + gy + HOOG[t.id], p[1], t.id === "chianti" ? -.1 : .5, t.id === "siena" ? 0 : 1.05); });
+    const n = wijs || (tijd < naamTot ? naam : null), el = $("regio"), toon = n && !n.tos && !vlucht;
+    if (toon) { if (el.textContent !== n.naam) el.textContent = n.naam; zet(el, n.x, n.groep.position.y + 2.6, n.z, .5, 1); }
+    el.classList.toggle("weg", !toon);
+  }
+
+  function maat() { W = hero.clientWidth; H = hero.clientHeight; R.setSize(W, H, false); cam.aspect = W / H; const s = stand(); if (!vlucht) { Object.assign(nu, s); Object.assign(doel, s); } else vlucht.b = s; if (vorige) R.render(scene, cam); }
+  let maatW = 0; const mo = new ResizeObserver(() => { if (hero.clientWidth === maatW && Math.abs(hero.clientHeight - H) < 1) return; maatW = hero.clientWidth; maat(); }); mo.observe(hero);
+
+  let schaduw = null;
+  function stap(ms) {
+    const dt = Math.min(.05, vorige ? (ms - vorige) / 1000 : .016); vorige = ms; tijd += dt;
+    if (!kalm || golf.nul === undefined) { golf(kalm ? 0 : tijd); golf.nul = 1; }
+    for (const r of regios) {
+      if (!klaar && tijd < r.start) continue;
+      const wil = r.rust + (wijs === r && !(staat.in && r.tos) ? .4 : 0);
+      if (kalm) r.y = wil; else for (let i = 0; i < 2; i++) { r.v += ((wil - r.y) * 95 - r.v * 10.5) * dt / 2; r.y += r.v * dt / 2; }
+      r.groep.position.y = r.y;
+    }
+    let i = 0; for (const id in plek) { const p = plek[id]; const wil = tijd > 1.75 + .1 * i++ || kalm ? 1 : 0; if (kalm) p.s = 1; else { p.v += ((wil - p.s) * 130 - p.v * 11) * dt; p.s += p.v * dt; } p.g.scale.setScalar(Math.max(.001, p.s)); }
+    if (tijd > 2.4) klaar = true;
+    const bt = kalm ? 1 : tijd;
+    boten.forEach(([g, x, z, rx, rz, w, f]) => { const a = f + bt * w; g.position.set(x + Math.cos(a) * rx, .02 + .05 * Math.sin(bt * 1.7 + f), z + Math.sin(a) * rz); g.rotation.set(.05 * Math.sin(bt * 1.3 + f), Math.atan2(-Math.cos(a) * rz * w, -Math.sin(a) * rx * w), 0); });
+    if (vlucht) { const v = vlucht; v.t = Math.min(1, v.t + dt / v.duur); const e = v.t < .5 ? 4 * v.t ** 3 : 1 - (-2 * v.t + 2) ** 3 / 2; for (const k in nu) nu[k] = k === "d" ? Math.exp(Math.log(v.a.d) + (Math.log(v.b.d) - Math.log(v.a.d)) * e) : v.a[k] + (v.b[k] - v.a[k]) * e; Object.assign(doel, nu); if (v.t === 1) vlucht = null; }
+    else { if (!vingers.size && Math.abs(naloop) > .01) { doel.th += naloop * dt; naloop *= Math.exp(-3.2 * dt); } const f = kalm ? 1 : 1 - Math.exp(-12 * dt); for (const k in nu) nu[k] += (doel[k] - nu[k]) * f; }
+    const ws = klem((nu.d - 20) / 18, 0, 1); wolken.forEach((g, i) => { const u = g.userData; g.visible = ws > .01; g.position.set(u.x + Math.sin(bt * .07 + i * 2) * 2.2, 6.2 + .15 * Math.sin(bt * .5 + i), u.z + Math.cos(bt * .05 + i) * 1.2); g.scale.setScalar(u.s * ws || .001); });
+    scene.fog.near = 75 + Math.max(0, nu.d - 60); scene.fog.far = 175 + Math.max(0, nu.d - 60);
+    cam.position.set(nu.x + Math.sin(nu.th) * Math.sin(nu.ph) * nu.d, nu.y + Math.cos(nu.ph) * nu.d, nu.z + Math.cos(nu.th) * Math.sin(nu.ph) * nu.d); cam.lookAt(nu.x, nu.y, nu.z);
+    cam.setViewOffset(W, H, nu.ox * W, nu.oy * H, W, H); cam.updateMatrixWorld();
+    const dicht = nu.d < 30; if (dicht !== schaduw) { schaduw = dicht; dicht ? licht(tos.x, tos.z, 9) : licht(0, 0, 32); }
+    labelStap(); R.render(scene, cam);
+  }
+  let zicht = true, loopt = 0;
+  const lus = ms => { loopt = requestAnimationFrame(lus); stap(ms); };
+  const draai = () => { const aan = zicht && !document.hidden; if (aan && !loopt) { vorige = 0; loopt = requestAnimationFrame(lus); } else if (!aan && loopt) { cancelAnimationFrame(loopt); loopt = 0; } };
+  new IntersectionObserver(e => { zicht = e.at(-1).isIntersecting; draai(); }).observe(hero);
+  document.addEventListener("visibilitychange", draai);
+  doek.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(loopt); doek.remove(); kaart = null; platteKaart(); });
+  maat(); draai();
+  return { vlieg };
+}
+
+/* ---------- platte kaart als 3D niet werkt ---------- */
+function platteKaart() {
+  const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"); s.id = "plat"; s.setAttribute("viewBox", "-20 -22 42 46"); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = REGIOS.map(r => `<path fill="${r.naam === "Toscane" ? "#ee8033" : "#b4c65a"}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" d="${r.delen.map(d => "M" + Array.from({ length: d.n }, (_, i) => d.v[i * 3] / 100 + "," + d.v[i * 3 + 1] / 100).join("L") + "Z").join("")}"/>`).join("") + Object.values(PLEKKEN).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".28" fill="#2a1a14"/>`).join("");
+  hero.prepend(s); $("hint").textContent = "Tik op Toscane"; document.querySelector(".bed").hidden = true; document.querySelector(".bed").style.display = "none";
+  const plaats = () => {
+    const b = staat.in ? [-7.6, -9.6, 10, 9] : [-20, -22, 42, 46]; s.setAttribute("viewBox", b.join(" "));
+    const m = s.getScreenCTM(), h = hero.getBoundingClientRect(); if (!m) return;
+    const zet = (el, x, y, ax = .5, dy = -el.offsetHeight - 8) => { const q = new DOMPoint(x, y).matrixTransform(m); el.style.transform = `translate(${q.x - h.left - el.offsetWidth * ax}px,${q.y - h.top + dy}px)`; };
+    zet(labels.toscane, -3.6, -4.6); TRIP.trips.forEach(t => PLEKKEN[t.id] && zet(labels[t.id], PLEKKEN[t.id][0], PLEKKEN[t.id][1], ...(t.id === "chianti" ? [-.1, -22] : t.id === "siena" ? [.5, 10] : [])));
+  };
+  new ResizeObserver(plaats).observe(hero); kaart = { vlieg: plaats }; plaats();
+}
+
+function begin(d) {
+  if (d && d.packed) staat.packed = d.packed;
+  vul(); maakLabels(); ga(false, null);
+  try { if (!self.THREE) throw 0; kaart = maakKaart(); } catch (e) { console.warn("Geen 3D, platte kaart getoond", e); document.querySelector("#kaart canvas")?.remove(); platteKaart(); }
+  if (d && d.in) ga(true, d.plek || null);
+}
+window.claude?.hot?.snapshot?.(() => staat);
+window.claude?.hot?.ready ? window.claude.hot.ready(begin) : begin(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
